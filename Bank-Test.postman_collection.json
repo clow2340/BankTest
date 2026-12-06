@@ -1,0 +1,988 @@
+{
+  "info": {
+    "name": "Bank Test — Validación funcional antes de Docker",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar toda la colección en orden contra los servicios locales. Crea datos únicos y aplica baja lógica al final. Cubre la API F1–F4. F5 y F6 se ejecutan con Maven. F7 se comprueba con Docker Compose."
+  },
+  "variable": [
+    {
+      "key": "clientesUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "cuentasUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "numeroCuenta",
+      "value": ""
+    },
+    {
+      "key": "identificacion",
+      "value": ""
+    },
+    {
+      "key": "movimientoId",
+      "value": ""
+    },
+    {
+      "key": "fecha",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Clientes — crear, consultar, listar y actualizar",
+      "item": [
+        {
+          "name": "Crear cliente",
+          "request": {
+            "method": "POST",
+            "url": "{{clientesUrl}}/clientes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Laura Prueba\",\n  \"genero\": \"Femenino\",\n  \"edad\": 30,\n  \"direccion\": \"Calle 10\",\n  \"telefono\": \"3000000002\",\n  \"identificacion\": \"{{identificacion}}\",\n  \"contrasena\": \"ClaveDemo2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = String(Date.now()) + String(Math.floor(Math.random()*1000)).padStart(3,'0');",
+                  "for (const k of ['clienteId','movimientoId','fecha']) pm.collectionVariables.unset(k);",
+                  "pm.collectionVariables.set('identificacion', n);",
+                  "pm.collectionVariables.set('numeroCuenta', n);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const p = pm.response.json(); pm.test('Cliente creado sin hash en la respuesta', () => { pm.expect(p.clienteId).to.be.a('number'); pm.expect(p).not.to.have.property('contrasenaHash'); }); pm.collectionVariables.set('clienteId', p.clienteId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar identificación duplicada",
+          "request": {
+            "method": "POST",
+            "url": "{{clientesUrl}}/clientes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Laura Prueba\",\n  \"genero\": \"Femenino\",\n  \"edad\": 30,\n  \"direccion\": \"Calle 10\",\n  \"telefono\": \"3000000002\",\n  \"identificacion\": \"{{identificacion}}\",\n  \"contrasena\": \"ClaveDemo2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar cliente por ID",
+          "request": {
+            "method": "GET",
+            "url": "{{clientesUrl}}/clientes/{{clienteId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ID esperado', () => pm.expect(pm.response.json().clienteId).to.eql(Number(pm.collectionVariables.get('clienteId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "url": "{{clientesUrl}}/clientes",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La lista incluye al cliente', () => pm.expect(pm.response.json().some(c => c.clienteId === Number(pm.collectionVariables.get('clienteId')))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar cliente",
+          "request": {
+            "method": "PUT",
+            "url": "{{clientesUrl}}/clientes/{{clienteId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Laura Actualizada\",\n  \"genero\": \"Femenino\",\n  \"edad\": 30,\n  \"direccion\": \"Calle 10\",\n  \"telefono\": \"3000000002\",\n  \"estado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Nombre actualizado', () => pm.expect(pm.response.json().nombre).to.eql('Laura Actualizada'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar cliente inválido",
+          "request": {
+            "method": "POST",
+            "url": "{{clientesUrl}}/clientes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Cuentas",
+      "item": [
+        {
+          "name": "Abrir cuenta",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/cuentas",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"saldoInicial\": 100,\n  \"clienteId\": {{clienteId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get('cuentasUrl');",
+                  "const id = pm.variables.get('clienteId');",
+                  "const fecha = new Date().toISOString().slice(0,10);",
+                  "const url = `${base}/reportes?clienteId=${id}&fechaInicio=${fecha}&fechaFin=${fecha}`;",
+                  "function esperar(restantes) { pm.sendRequest(url, (error, res) => { if (restantes > 1 && (error || res.code === 404 || (res.code === 200 && res.json().nombre !== 'Laura Actualizada'))) setTimeout(() => esperar(restantes - 1), 750); }); }",
+                  "if (id) esperar(15);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Saldo inicial de 100', () => pm.expect(Number(pm.response.json().saldoDisponible)).to.eql(100));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar número duplicado",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/cuentas",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"saldoInicial\": 100,\n  \"clienteId\": {{clienteId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Conflicto por número duplicado', () => pm.expect(pm.response.json().detail).to.eql('Ya existe una cuenta con ese número'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar cuenta",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/cuentas/{{numeroCuenta}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuenta inexistente",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/cuentas/NO-EXISTE-{{numeroCuenta}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar saldo inicial negativo",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/cuentas",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numeroCuenta\":\"INVALIDA-{{numeroCuenta}}\",\"tipoCuenta\":\"AHORROS\",\"saldoInicial\":-1,\"clienteId\":{{clienteId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar titular sin proyección",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/cuentas",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numeroCuenta\":\"SIN-TITULAR-{{numeroCuenta}}\",\"tipoCuenta\":\"AHORROS\",\"saldoInicial\":100,\"clienteId\":2147483647}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Movimientos y reporte",
+      "item": [
+        {
+          "name": "Registrar retiro",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"valor\": -80\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const p = pm.response.json(); pm.collectionVariables.set('movimientoId',p.id); pm.collectionVariables.set('fecha',p.fecha.slice(0,10)); pm.test('Saldo de 20', () => pm.expect(Number(p.saldoDisponible)).to.eql(20)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar retiro sin fondos",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"valor\": -80\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Mensaje F3', () => pm.expect(pm.response.json().detail).to.eql('saldo no disponible'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar movimiento",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/movimientos/{{movimientoId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar descripción",
+          "request": {
+            "method": "PATCH",
+            "url": "{{cuentasUrl}}/movimientos/{{movimientoId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Retiro de prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar reporte",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/reportes?clienteId={{clienteId}}&fechaInicio={{fecha}}&fechaFin={{fecha}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Titular actualizado y un solo retiro', () => { const p = pm.response.json(); const c = p.cuentas.find(x => x.numeroCuenta === pm.collectionVariables.get('numeroCuenta')); pm.expect(p.nombre).to.eql('Laura Actualizada'); pm.expect(Number(c.saldoDisponibleActual)).to.eql(20); pm.expect(c.movimientos).to.have.lengthOf(1); pm.expect(Number(c.movimientos[0].valor)).to.eql(-80); pm.expect(c.movimientos[0].descripcion).to.eql('Retiro de prueba'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir movimientos fuera del rango",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/reportes?clienteId={{clienteId}}&fechaInicio={{fechaAnterior}}&fechaFin={{fechaAnterior}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const fecha = new Date(pm.collectionVariables.get('fecha') + 'T00:00:00Z');",
+                  "fecha.setUTCDate(fecha.getUTCDate() - 1);",
+                  "pm.collectionVariables.set('fechaAnterior', fecha.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La cuenta aparece con saldo actual y sin movimientos del día anterior', () => {",
+                  "    const cuenta = pm.response.json().cuentas.find(c => c.numeroCuenta === pm.collectionVariables.get('numeroCuenta'));",
+                  "    pm.expect(cuenta).to.exist;",
+                  "    pm.expect(Number(cuenta.saldoDisponibleActual)).to.eql(20);",
+                  "    pm.expect(cuenta.movimientos).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar rango invertido",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/reportes?clienteId={{clienteId}}&fechaInicio={{fecha}}&fechaFin={{fechaAnterior}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar reporte sin fecha final",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/reportes?clienteId={{clienteId}}&fechaInicio={{fecha}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reporte de titular desconocido",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/reportes?clienteId=2147483647&fechaInicio={{fecha}}&fechaFin={{fecha}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar depósito",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numeroCuenta\":\"{{numeroCuenta}}\",\"valor\":30}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const p = pm.response.json();",
+                  "    pm.collectionVariables.set('fechaDeposito', p.fecha.slice(0, 10));",
+                  "    pm.test('El depósito deja saldo de 50', () => pm.expect(Number(p.saldoDisponible)).to.eql(50));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reporte con retiro y depósito",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/reportes?clienteId={{clienteId}}&fechaInicio={{fecha}}&fechaFin={{fechaDeposito}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La cuenta muestra saldo inicial, saldo actual e historial ordenado', () => {",
+                  "    const p = pm.response.json();",
+                  "    const cuenta = p.cuentas.find(c => c.numeroCuenta === pm.collectionVariables.get('numeroCuenta'));",
+                  "    pm.expect(p.clienteId).to.eql(Number(pm.collectionVariables.get('clienteId')));",
+                  "    pm.expect(Number(cuenta.saldoInicial)).to.eql(100);",
+                  "    pm.expect(Number(cuenta.saldoDisponibleActual)).to.eql(50);",
+                  "    pm.expect(cuenta.movimientos.map(x => Number(x.valor))).to.eql([-80, 30]);",
+                  "    pm.expect(cuenta.movimientos.map(x => Number(x.saldoDisponible))).to.eql([20, 50]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar movimiento sin importe",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numeroCuenta\":\"{{numeroCuenta}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar movimiento de valor cero",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numeroCuenta\":\"{{numeroCuenta}}\",\"valor\":0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar movimiento en cuenta inexistente",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numeroCuenta\":\"NO-EXISTE-{{numeroCuenta}}\",\"valor\":10}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar descripción vacía",
+          "request": {
+            "method": "PATCH",
+            "url": "{{cuentasUrl}}/movimientos/{{movimientoId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"descripcion\":\" \"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Desactivación de datos de prueba",
+      "item": [
+        {
+          "name": "Desactivar cuenta",
+          "request": {
+            "method": "PUT",
+            "url": "{{cuentasUrl}}/cuentas/{{numeroCuenta}}/estado",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar cuenta desactivada",
+          "request": {
+            "method": "GET",
+            "url": "{{cuentasUrl}}/cuentas/{{numeroCuenta}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cuenta inactiva y saldo intacto', () => { const p = pm.response.json(); pm.expect(p.estado).to.eql(false); pm.expect(Number(p.saldoDisponible)).to.eql(50); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar movimiento en cuenta inactiva",
+          "request": {
+            "method": "POST",
+            "url": "{{cuentasUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"{{numeroCuenta}}\",\n  \"valor\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Cuenta inactiva', () => pm.expect(pm.response.json().detail).to.eql('La cuenta está inactiva'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desactivar cliente",
+          "request": {
+            "method": "DELETE",
+            "url": "{{clientesUrl}}/clientes/{{clienteId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comprobar baja lógica",
+          "request": {
+            "method": "GET",
+            "url": "{{clientesUrl}}/clientes/{{clienteId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cliente inactivo', () => pm.expect(pm.response.json().estado).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
