@@ -6,6 +6,7 @@ import com.bank.cuentas.movimientos.domain.model.Cuenta;
 import com.bank.cuentas.movimientos.domain.model.TipoCuenta;
 import com.bank.cuentas.movimientos.domain.port.CuentaRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@EnabledIfEnvironmentVariable(named = "MYSQL_TEST_URL", matches = ".+")
 @SpringBootTest
 class RegistrarMovimientoConcurrenciaTest {
 

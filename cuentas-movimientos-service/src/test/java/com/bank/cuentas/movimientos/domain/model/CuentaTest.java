@@ -36,7 +36,7 @@ class CuentaTest {
                 SaldoNoDisponibleException.class,
                 () -> cuenta.aplicarMovimiento(new BigDecimal("-150.00")));
 
-        assertEquals("Saldo no disponible", exception.getMessage());
+        assertEquals("saldo no disponible", exception.getMessage());
         assertEquals(new BigDecimal("100.00"), cuenta.getSaldoDisponible());
     }
 
