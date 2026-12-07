@@ -7,6 +7,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class ClienteExceptionHandler {
@@ -21,6 +23,30 @@ public class ClienteExceptionHandler {
                 .toList();
 
         problema.setProperty("errores", errores);
+        return problema;
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ProblemDetail manejarParametrosInvalidos(HandlerMethodValidationException exception) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                exception.getStatusCode(), "Revisa los parametros de la solicitud");
+
+        var errores = exception.getParameterValidationResults().stream()
+                .flatMap(resultado -> resultado.getResolvableErrors().stream()
+                        .map(error -> new ErrorCampo(
+                                resultado.getMethodParameter().getParameterName(), error.getDefaultMessage())))
+                .toList();
+
+        problema.setProperty("errores", errores);
+        return problema;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail manejarTipoInvalido(MethodArgumentTypeMismatchException exception) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Revisa los parametros de la solicitud");
+        problema.setProperty("errores", java.util.List.of(
+                new ErrorCampo(exception.getName(), "El formato del parametro no es valido")));
         return problema;
     }
 
