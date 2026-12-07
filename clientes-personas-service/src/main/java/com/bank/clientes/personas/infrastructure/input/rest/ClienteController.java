@@ -7,6 +7,7 @@ import com.bank.clientes.personas.application.usecase.CrearClienteUseCase;
 import com.bank.clientes.personas.application.usecase.EliminarClienteService;
 import com.bank.clientes.personas.domain.model.Cliente;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 
 import java.util.List;
 
@@ -57,7 +58,7 @@ public class ClienteController {
 
         @GetMapping("/{clienteId}")
         public ResponseEntity<ClienteResponseDTO> consultar(
-                        @PathVariable("clienteId") Long clienteId) {
+                        @PathVariable("clienteId") @Positive Long clienteId) {
                 return ResponseEntity.of(
                                 consultarClienteService.buscarPorId(clienteId)
                                                 .map(ClienteResponseDTO::desde));
@@ -72,7 +73,7 @@ public class ClienteController {
 
         @PutMapping("/{clienteId}")
         public ResponseEntity<ClienteResponseDTO> actualizar(
-                        @PathVariable("clienteId") Long clienteId,
+                        @PathVariable("clienteId") @Positive Long clienteId,
                         @Valid @RequestBody ActualizarClienteDTO solicitud) {
                 return ResponseEntity.of(
                                 actualizarClienteService.ejecutar(clienteId, solicitud)
@@ -80,7 +81,7 @@ public class ClienteController {
         }
 
         @DeleteMapping("/{clienteId}")
-        public ResponseEntity<Void> eliminar(@PathVariable("clienteId") Long clienteId) {
+        public ResponseEntity<Void> eliminar(@PathVariable("clienteId") @Positive Long clienteId) {
                 if (!eliminarClienteService.ejecutar(clienteId)) {
                         return ResponseEntity.notFound().build();
                 }

@@ -9,12 +9,14 @@ import com.bank.cuentas.movimientos.domain.exception.TitularNoDisponibleExceptio
 import com.bank.cuentas.movimientos.domain.model.Cuenta;
 import com.bank.cuentas.movimientos.domain.model.TipoCuenta;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/cuentas")
@@ -53,7 +54,9 @@ public class CuentaController {
 
     @GetMapping("/{numeroCuenta}")
     public ResponseEntity<?> consultar(
-            @PathVariable("numeroCuenta") String numeroCuenta) {
+            @PathVariable("numeroCuenta") @NotBlank @Size(max = 50)
+            @Pattern(regexp = "[^\\p{Cc}\\p{Cs}]*", message = "No se permiten caracteres de control")
+            String numeroCuenta) {
         return consultarCuentaService.buscarPorNumeroCuenta(numeroCuenta)
                 .<ResponseEntity<?>>map(cuenta -> ResponseEntity.ok(aRespuesta(cuenta)))
                 .orElseGet(() -> ResponseEntity.of(ProblemDetail.forStatusAndDetail(
@@ -72,7 +75,9 @@ public class CuentaController {
 
     @PutMapping("/{numeroCuenta}/estado")
     public ResponseEntity<?> actualizarEstado(
-            @PathVariable("numeroCuenta") String numeroCuenta,
+            @PathVariable("numeroCuenta") @NotBlank @Size(max = 50)
+            @Pattern(regexp = "[^\\p{Cc}\\p{Cs}]*", message = "No se permiten caracteres de control")
+            String numeroCuenta,
             @Valid @RequestBody ActualizarEstadoCuentaDTO solicitud) {
         if (actualizarEstadoCuentaService.ejecutar(numeroCuenta, solicitud.estado())) {
             return ResponseEntity.noContent().build();
@@ -92,14 +97,6 @@ public class CuentaController {
             BigDecimal saldoDisponible,
             boolean estado,
             Long clienteId) {
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail manejarValidacion(MethodArgumentNotValidException exception) {
-        String detalle = exception.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .collect(Collectors.joining(". "));
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detalle);
     }
 
     @ExceptionHandler(TitularNoDisponibleException.class)

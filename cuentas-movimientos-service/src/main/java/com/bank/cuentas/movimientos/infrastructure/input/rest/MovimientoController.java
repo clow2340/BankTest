@@ -11,7 +11,9 @@ import com.bank.cuentas.movimientos.domain.model.TipoMovimiento;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -24,7 +26,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -50,8 +51,8 @@ public class MovimientoController {
         public ResponseEntity<?> registrar(
                         @Valid @RequestBody RegistrarMovimientoDTO solicitud) {
                 if (solicitud.valor().signum() == 0) {
-                        throw new ResponseStatusException(
-                                        HttpStatus.BAD_REQUEST, "El valor del movimiento no puede ser cero");
+                        return ResponseEntity.of(ProblemDetail.forStatusAndDetail(
+                                        HttpStatus.BAD_REQUEST, "El valor del movimiento no puede ser cero")).build();
                 }
 
                 return registrarMovimientoService
@@ -64,7 +65,7 @@ public class MovimientoController {
         }
 
         @GetMapping("/{id}")
-        public ResponseEntity<MovimientoResponseDTO> consultar(@PathVariable("id") Long id) {
+        public ResponseEntity<MovimientoResponseDTO> consultar(@PathVariable("id") @Positive Long id) {
                 return ResponseEntity.of(
                                 consultarMovimientoService.buscarPorId(id)
                                                 .map(MovimientoController::aRespuesta));
@@ -72,7 +73,7 @@ public class MovimientoController {
 
         @PatchMapping("/{id}")
         public ResponseEntity<Void> actualizar(
-                        @PathVariable("id") Long id,
+                        @PathVariable("id") @Positive Long id,
                         @Valid @RequestBody ActualizarMovimientoDTO solicitud) {
                 if (actualizarMovimientoService.ejecutar(id, solicitud.descripcion())) {
                         return ResponseEntity.noContent().build();
@@ -92,7 +93,9 @@ public class MovimientoController {
         }
 
         public record RegistrarMovimientoDTO(
-                        @NotBlank @Size(max = 50) String numeroCuenta,
+                        @NotBlank @Size(max = 50)
+                        @Pattern(regexp = "[^\\p{Cc}\\p{Cs}]*", message = "No se permiten caracteres de control")
+                        String numeroCuenta,
                         @NotNull @Digits(integer = 17, fraction = 2) BigDecimal valor) {
         }
 
@@ -116,6 +119,8 @@ public class MovimientoController {
         }
 
         public record ActualizarMovimientoDTO(
-                        @NotBlank @Size(max = 255) String descripcion) {
+                        @NotBlank @Size(max = 255)
+                        @Pattern(regexp = "[^\\p{Cc}\\p{Cs}]*", message = "No se permiten caracteres de control")
+                        String descripcion) {
         }
 }
