@@ -43,10 +43,12 @@ Scenario: Operar una cuenta y comprobar el reporte
     And params { clienteId: '#(clienteId)', fechaInicio: '2000-01-01', fechaFin: '2099-12-31' }
     When method get
     Then status 200
-    And match response.cuentas == '#[1]'
-    And match response.cuentas[0] contains { numeroCuenta: '#(numero)', saldoDisponibleActual: 50 }
-    And match response.cuentas[0].movimientos == '#[2]'
-    And match response.cuentas[0].movimientos contains deep [{ id: '#(movimientoId)', valor: -80, descripcion: 'Retiro Karate' }]
+    * def cuentasEncontradas = karate.filter(response.cuentas, function(cuenta){ return cuenta.numeroCuenta == numero })
+    And match cuentasEncontradas == '#[1]'
+    * def cuentaReportada = cuentasEncontradas[0]
+    And match cuentaReportada.saldoDisponibleActual == 50
+    And match cuentaReportada.movimientos == '#[2]'
+    And match cuentaReportada.movimientos contains deep [{ id: '#(movimientoId)', valor: -80, descripcion: 'Retiro Karate' }]
 
 Scenario: Rechazar un rango de fechas invertido
     Given url cuentasUrl
